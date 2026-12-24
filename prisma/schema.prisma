@@ -1,0 +1,269 @@
+// Complete PostgreSQL / Prisma schema for VPS & Docker self-hosted deployment.
+// Note: In AI Studio live preview, persistence runs on Firebase Firestore (see firebase-blueprint.json).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  TASK_MANAGER
+  FINANCE_MANAGER
+}
+
+enum TaskCategory {
+  TELEGRAM
+  YOUTUBE
+  SOCIAL
+  CUSTOM
+}
+
+enum TaskType {
+  ONE_TIME
+  DAILY
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CLAIMED
+}
+
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TransactionType {
+  TAP
+  TASK
+  REFERRAL
+  DAILY_REWARD
+  UPGRADE
+  PROMO
+  WITHDRAWAL
+  DEPOSIT
+  ADMIN_ADJUST
+}
+
+model User {
+  id                  String           @id @default(cuid())
+  telegramId          String?          @unique
+  email               String?          @unique
+  username            String           @unique
+  displayName         String
+  photoUrl            String?
+  referralCode        String           @unique
+  referredById        String?
+  referredBy          User?            @relation("UserReferrals", fields: [referredById], references: [id])
+  referralsGiven      Referral[]       @relation("Referrer")
+  referralReceived    Referral?        @relation("Referred")
+  coins               BigInt           @default(0)
+  totalEarned         BigInt           @default(0)
+  totalTaps           BigInt           @default(0)
+  dailyEarned         BigInt           @default(0)
+  dailyDateKey        String
+  energy              Int              @default(500)
+  maxEnergy           Int              @default(500)
+  energyRegen         Int              @default(2)
+  multitapLevel       Int              @default(1)
+  energyLimitLevel    Int              @default(1)
+  energyRegenLevel    Int              @default(1)
+  multiplierLevel     Int              @default(1)
+  dailyBoostersLeft   Int              @default(3)
+  streakDay           Int              @default(0)
+  lastCheckInDate     String?
+  walletAddress       String?
+  walletConnected     Boolean          @default(false)
+  isBanned            Boolean          @default(false)
+  language            String           @default("en")
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  transactions        Transaction[]
+  submissions         TaskSubmission[]
+  dailyClaims         DailyClaim[]
+  withdrawals         Withdrawal[]
+  promoRedemptions    PromoRedemption[]
+  referredUsers       User[]           @relation("UserReferrals")
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        TransactionType
+  amount      BigInt
+  description String
+  referenceId String?
+  txHash      String?
+  status      String          @default("completed")
+  createdAt   DateTime        @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Task {
+  id                 String           @id @default(cuid())
+  title              String
+  description        String
+  category           TaskCategory
+  taskType           TaskType
+  reward             BigInt
+  url                String
+  verificationMethod String           @default("admin_review")
+  telegramChatId     String?
+  enabled            Boolean          @default(true)
+  expiresAt          DateTime?
+  createdBy          String
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  submissions        TaskSubmission[]
+}
+
+model TaskSubmission {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId          String
+  task            Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  dateKey         String           @default("")
+  proofText       String
+  status          SubmissionStatus @default(PENDING)
+  rejectionReason String?
+  reviewedBy      String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([userId, taskId, dateKey])
+}
+
+model Referral {
+  id             String   @id @default(cuid())
+  referrerId     String
+  referrer       User     @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referredUserId String   @unique
+  referredUser   User     @relation("Referred", fields: [referredUserId], references: [id], onDelete: Cascade)
+  level          Int      @default(1)
+  rewardAmount   BigInt
+  status         String   @default("credited")
+  createdAt      DateTime @default(now())
+}
+
+model DailyClaim {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateKey      String
+  dayNumber    Int
+  rewardAmount BigInt
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, dateKey])
+}
+
+model UpgradeConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  baseCost  BigInt
+  scale     Float    @default(1.85)
+  maxLevel  Int      @default(50)
+  updatedAt DateTime @updatedAt
+}
+
+model Withdrawal {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletAddress   String
+  amount          BigInt
+  fee             BigInt
+  netAmount       BigInt
+  txHash          String?
+  status          WithdrawalStatus @default(PENDING)
+  rejectionReason String?
+  reviewedBy      String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model PromoCode {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  reward      BigInt
+  maxUses     Int
+  usedCount   Int               @default(0)
+  enabled     Boolean           @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime          @default(now())
+  redemptions PromoRedemption[]
+}
+
+model PromoRedemption {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  promoId   String
+  promo     PromoCode @relation(fields: [promoId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, promoId])
+}
+
+model Admin {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  role         AdminRole  @default(TASK_MANAGER)
+  totpSecret   String?
+  totpEnabled  Boolean    @default(false)
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  logs         AdminLog[]
+}
+
+model AdminLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  admin      Admin    @relation(fields: [adminId], references: [id])
+  action     String
+  targetType String
+  targetId   String
+  details    String
+  createdAt  DateTime @default(now())
+}
+
+model GameSetting {
+  id                   String   @id @default("global")
+  gameName             String   @default("VoltCoin")
+  tokenSymbol          String   @default("VLT")
+  tapBaseReward        Int      @default(1)
+  baseEnergyLimit      Int      @default(500)
+  baseEnergyRegen      Int      @default(2)
+  dailyEarnLimit       BigInt   @default(50000)
+  referralReward       BigInt   @default(2500)
+  referralLevel2Reward BigInt   @default(500)
+  minWithdrawal        BigInt   @default(10000)
+  withdrawalFeePercent Float    @default(5)
+  maintenanceMode      Boolean  @default(false)
+  dailyRewards         Int[]
+  updatedAt            DateTime @updatedAt
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  type      String   @default("info")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}

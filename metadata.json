@@ -1,0 +1,6 @@
+{
+  "name": "VoltCoin — Tap-to-Earn Crypto Mini App",
+  "description": "Production-ready Telegram Tap-to-Earn crypto gaming mini app with TON Connect wallet integration, verified daily tasks, multi-tier referrals, 7-day rewards, boosters, leaderboard, English/Bengali support, and a role-based admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

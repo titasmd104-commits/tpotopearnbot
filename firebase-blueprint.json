@@ -1,0 +1,332 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Public game profile and coin state for a player (no email/PII stored here).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 64 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 512 },
+        "telegramId": { "type": "string", "maxLength": 64 },
+        "referralCode": { "type": "string", "maxLength": 24, "pattern": "^[A-Z0-9]+$" },
+        "referredBy": { "type": "string", "maxLength": 128 },
+        "coins": { "type": "number" },
+        "totalEarned": { "type": "number" },
+        "totalTaps": { "type": "number" },
+        "dailyEarned": { "type": "number" },
+        "dailyDateKey": { "type": "string", "maxLength": 12, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "energy": { "type": "number" },
+        "maxEnergy": { "type": "number" },
+        "energyRegen": { "type": "number" },
+        "multitapLevel": { "type": "number" },
+        "energyLimitLevel": { "type": "number" },
+        "energyRegenLevel": { "type": "number" },
+        "multiplierLevel": { "type": "number" },
+        "dailyBoostersLeft": { "type": "number" },
+        "dailyBoosterDateKey": { "type": "string", "maxLength": 12 },
+        "streakDay": { "type": "number" },
+        "lastCheckInDate": { "type": "string", "maxLength": 12 },
+        "referralCount": { "type": "number" },
+        "referralEarnings": { "type": "number" },
+        "walletAddress": { "type": "string", "maxLength": 128 },
+        "walletConnected": { "type": "boolean" },
+        "isBanned": { "type": "boolean" },
+        "language": { "type": "string", "enum": ["en", "bn"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "displayName", "referralCode", "coins", "totalEarned", "totalTaps", "energy", "maxEnergy", "energyRegen", "multitapLevel", "energyLimitLevel", "energyRegenLevel", "multiplierLevel", "isBanned", "language", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Isolated PII document strictly readable by the owner or admins.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "telegramUsername": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Role-based admin authorization document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["super_admin", "task_manager", "finance_manager"] },
+        "totpEnabled": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "active", "createdAt", "updatedAt"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Immutable audit log of admin operations.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetType": { "type": "string", "maxLength": 64 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "GameSettings": {
+      "title": "GameSettings",
+      "description": "Global economy, tap limits, referral rewards, and withdrawal configuration.",
+      "type": "object",
+      "properties": {
+        "gameName": { "type": "string", "maxLength": 64 },
+        "tokenSymbol": { "type": "string", "maxLength": 12 },
+        "tapBaseReward": { "type": "number" },
+        "baseEnergyLimit": { "type": "number" },
+        "baseEnergyRegen": { "type": "number" },
+        "dailyEarnLimit": { "type": "number" },
+        "referralReward": { "type": "number" },
+        "referralLevel2Reward": { "type": "number" },
+        "minWithdrawal": { "type": "number" },
+        "withdrawalFeePercent": { "type": "number" },
+        "maintenanceMode": { "type": "boolean" },
+        "announcementText": { "type": "string", "maxLength": 400 },
+        "dailyRewards": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["gameName", "tokenSymbol", "tapBaseReward", "baseEnergyLimit", "baseEnergyRegen", "dailyEarnLimit", "referralReward", "minWithdrawal", "withdrawalFeePercent", "maintenanceMode", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Admin-managed daily or one-time mission across Telegram, YouTube, Social, or Custom.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "category": { "type": "string", "enum": ["telegram", "youtube", "social", "custom"] },
+        "taskType": { "type": "string", "enum": ["one_time", "daily"] },
+        "reward": { "type": "number" },
+        "url": { "type": "string", "maxLength": 512 },
+        "verificationMethod": { "type": "string", "enum": ["admin_review", "telegram_api"] },
+        "telegramChatId": { "type": "string", "maxLength": 128 },
+        "enabled": { "type": "boolean" },
+        "expiresAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "taskType", "reward", "url", "verificationMethod", "enabled", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TaskSubmission": {
+      "title": "TaskSubmission",
+      "description": "User proof submission awaiting admin or Telegram API verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 64 },
+        "taskId": { "type": "string", "maxLength": 128 },
+        "taskTitle": { "type": "string", "maxLength": 120 },
+        "reward": { "type": "number" },
+        "proofText": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "claimed"] },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "maxLength": 12 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "taskId", "taskTitle", "reward", "proofText", "status", "createdAt", "updatedAt"]
+    },
+    "Referral": {
+      "title": "Referral",
+      "description": "Anti-fraud referral record keyed deterministically by referredUserId.",
+      "type": "object",
+      "properties": {
+        "referrerId": { "type": "string", "maxLength": 128 },
+        "referredUserId": { "type": "string", "maxLength": 128 },
+        "referredUsername": { "type": "string", "maxLength": 64 },
+        "rewardAmount": { "type": "number" },
+        "level": { "type": "number" },
+        "status": { "type": "string", "enum": ["credited", "flagged"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referrerId", "referredUserId", "referredUsername", "rewardAmount", "level", "status", "createdAt"]
+    },
+    "DailyClaim": {
+      "title": "DailyClaim",
+      "description": "Idempotent 7-day login reward claim keyed by userId_dateKey.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "maxLength": 12, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "dayNumber": { "type": "number" },
+        "rewardAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateKey", "dayNumber", "rewardAmount", "createdAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Ledger record for taps, tasks, upgrades, referrals, promos, deposits, and withdrawals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["tap", "task", "referral", "daily_reward", "upgrade", "promo", "withdrawal", "deposit", "admin_adjust"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 240 },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "txHash": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["completed", "pending", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "amount", "description", "status", "createdAt"]
+    },
+    "Withdrawal": {
+      "title": "Withdrawal",
+      "description": "TON withdrawal request with terminal approval/rejection state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 64 },
+        "walletAddress": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "fee": { "type": "number" },
+        "netAmount": { "type": "number" },
+        "txHash": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "walletAddress", "amount", "fee", "netAmount", "status", "createdAt", "updatedAt"]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Admin-created promo code granting bonus VLT.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "reward": { "type": "number" },
+        "maxUses": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "enabled": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "reward", "maxUses", "usedCount", "enabled", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PromoRedemption": {
+      "title": "PromoRedemption",
+      "description": "Idempotent promo redemption keyed by userId_code.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "code": { "type": "string", "maxLength": 32 },
+        "reward": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "code", "reward", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Global announcement, event notice, or maintenance alert.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 600 },
+        "type": { "type": "string", "enum": ["info", "event", "maintenance", "competition"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "type", "active", "createdBy", "createdAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Player support ticket with admin reply.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 64 },
+        "subject": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 800 },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "adminReply": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "subject", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Public player profile, balances, energy, upgrades, and leaderboard stats."
+    },
+    "/usersPrivate/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "PII-isolated private profile containing email and Telegram handle."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "RBAC admin roles (super_admin, task_manager, finance_manager)."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Immutable admin audit log."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/GameSettings" },
+      "description": "Global game configuration document (/settings/global)."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Admin-managed daily and one-time tasks."
+    },
+    "/taskSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/TaskSubmission" },
+      "description": "Deterministic task completion proofs."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/Referral" },
+      "description": "Unique anti-fraud referral links keyed by referredUserId."
+    },
+    "/dailyClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/DailyClaim" },
+      "description": "Daily 7-day streak reward claims keyed by userId_dateKey."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Append-only ledger of balance changes."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/Withdrawal" },
+      "description": "TON withdrawal requests with approval workflow."
+    },
+    "/promoCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/PromoCode" },
+      "description": "Promo codes configured by admins."
+    },
+    "/promoRedemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/PromoRedemption" },
+      "description": "Idempotent promo redemptions keyed by userId_code."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Global announcements and special events."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Player support tickets."
+    }
+  }
+}
